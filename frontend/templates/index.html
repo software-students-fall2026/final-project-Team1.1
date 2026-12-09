@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>NYU DormMarket | Buy &amp; Sell for Dorm Life</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css')}}" />
+    </head>
+
+    <body>
+        <header class="hero">
+            <nav class="navbar">
+                <a href="/" class="logo">NYU Dorm<span>Market</span></a>
+                <div class="nav-links">
+                    <a href="#categories">Shop</a>
+                    <a href="/sell" class="btn-sell">Sell a Item</a>
+                    <a href="/login">Log In</a>
+                </div>
+            </nav>
+
+            <div class="hero-content">
+                <h1>Find your dorm essentials</h1>
+                <p>Buy and sell furniture, appliances, decor, and more - right on campus</p>
+                <form class="search-form" action="/search" method="GET" role="search">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" name="q" placeholder="search for items..." aria-label="search for items" autocomplete="off"/>
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+
+            <a href="#categories" class="scroll-indicator" aria-label="Scroll to categories">▼</a>
+        </header>
+
+        <main>
+            <section id="categories" class="categories">
+                <h2>Shop by Categories</h2>
+                <p class="section-subtitle">Everything you need for your dorm</p>
+                <div class="category-grid">
+                    <a href="/category/furniture" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🪑</span>
+                        <span class="category-name">Furniture and Seating</span>
+                    </a>
+                    <a href="/category/appliances" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🍳</span>
+                        <span class="category-name">Appliances and Kitchen</span>
+                    </a>
+                    <a href="/category/bedding" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🛏️</span>
+                        <span class="category-name">Bedding and Bath</span>
+                    </a>
+                    <a href="/category/desk-tech" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🖥️</span>
+                        <span class="category-name">Desk, Tech and Lighting</span>
+                    </a>
+                    <a href="/category/storage" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🗄️</span>
+                        <span class="category-name">Storage and Organization</span>
+                    </a>
+                    <a href="/category/decor" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🖼️</span>
+                        <span class="category-name">Decor and Lifestyle</span>
+                    </a>
+                    <a href="/category/cleaning" class="category-card">
+                        <span class="category-icon" aria-hidden="true">🧼</span>
+                        <span class="category-name">Cleaning and Essentials</span>
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>© 2026 DormMarket · Built by Team1.1</p>
+        </footer>
+    </body>
+</html>
