@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>Sign up | NYU Dorm Market</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css')}}"/>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css')}}"/>
+        <body class="login-body">
+            <div class="login-shell">
+                <aside class="login-brand">
+                    <a href="/" class="logo">NYU Dorm<span>Market</span></a>
+                    <div class="brand-copy">
+                        <h2>Join the market</h2>
+                        <p>Create an account to buy and sell dorm essentails on campus</p>
+                    </div>
+                    <a href="/" class="back-link">Back to Dorm Market</a>
+                </aside>
+
+                <main class="login-panel">
+                    <div class="login-card">
+                        <h1>Create your account</h1>
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
+                        <form method="POST" action="{{ url_for('signup') }}" class="login-form">
+                            <div class="field">
+                                <label for="name">Username</label>
+                                <input
+                                    type="text"
+                                    id="name"
+                                    name="name"
+                                    placeholder="username"
+                                    autocomplete="name"
+                                    required
+                                />
+                            </div>
+
+                            <div class="field">
+                                <label for="email">Email</label>
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    placeholder="netid@nyu.edu"
+                                    autocomplete="email"
+                                    required
+                                />
+                            </div>
+
+                            <div class="field">
+                                <label for="password">Password</label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    placeholder="Create a password"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    required
+                                />
+                                <span class="field-hint">At least 8 characters</span>
+                            </div>
+
+                            <div class="field">
+                                <label for="confirm_password">Confirm password</label>
+                                <input
+                                    type="password"
+                                    id="confirm_password"
+                                    name="confirm_password"
+                                    placeholder="Re-enter your password"
+                                    minlength="8"
+                                    required
+                                />
+                            </div>
+
+                            <label class="remember">
+                                <input type="checkbox" name="terms" value="1" required/>
+                                <span>I agree to the terms of service</span>
+                            </label>
+
+                            <button type="submit" class="btn-primary">Create Account</button>
+                        </form>
+
+                        <div class="divider"><span>or</span></div>
+
+                        <p class="signup-line">
+                            Already have an account? <a href="{{ url_for('login') }}"> Log in</a>
+                        </p>
+
+                    </div>
+                </main>
+            </div>
+        </body>
+    </head>
+</html>
