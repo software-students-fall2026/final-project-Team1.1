@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transaction Details | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/transaction.css') }}">
+</head>
+<body>
+
+<header class="transaction-nav">
+    <a href="/" class="brand">NYU DormMarket</a>
+    <nav>
+        <a href="{{ url_for('search') }}">Browse</a>
+        <a href="{{ url_for('transactions') }}">My Transactions</a>
+    </nav>
+</header>
+
+<main class="transaction-container">
+    <h1>Transaction Details</h1>
+    <p class="subtitle">
+        Details of your completed transaction.
+    </p>
+
+    <section class="order-summary">
+        <span class="sold-badge">Completed</span>
+
+        <h2 class="detail-title">{{ listing.title }}</h2>
+        <p>{{ listing.description }}</p>
+
+        <div class="summary-row">
+            <span>Category</span>
+            <strong>
+                {{ listing.category.replace('-', ' ').title() }}
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Transaction Type</span>
+            <strong>
+                {% if listing.seller_id|string == user_id %}
+                    Sale
+                {% else %}
+                    Purchase
+                {% endif %}
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Status</span>
+            <strong>Completed</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Date</span>
+            <strong>
+                {{ listing.sale.completed_at.strftime('%b %d, %Y') }}
+            </strong>
+        </div>
+
+        <div class="summary-row total-row">
+            <span>Total</span>
+            <strong>
+                ${{ "%.2f"|format(listing.price_cents / 100) }}
+            </strong>
+        </div>
+    </section>
+
+    <a href="{{ url_for('transactions') }}" class="back-link">
+        Back to Transactions
+    </a>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirm Purchase | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/transaction.css') }}">
+</head>
+<body>
+
+<header class="transaction-nav">
+    <a href="/" class="brand">NYU DormMarket</a>
+    <nav>
+        <a href="{{ url_for('search') }}">Browse</a>
+        <a href="{{ url_for('transactions') }}">My Transactions</a>
+    </nav>
+</header>
+
+<main class="transaction-container">
+    <h1>Confirm Purchase</h1>
+    <p class="subtitle">
+        Review your item before completing the transaction.
+    </p>
+
+    <section class="transaction-card">
+        <div class="item-placeholder">📦</div>
+
+        <div class="item-details">
+            <span class="category">
+                {{ listing.category.replace('-', ' ').title() }}
+            </span>
+
+            <h2>{{ listing.title }}</h2>
+            <p>{{ listing.description }}</p>
+
+            <h2 class="price">
+                ${{ "%.2f"|format(listing.price_cents / 100) }}
+            </h2>
+
+            <p>Status: {{ listing.status.title() }}</p>
+        </div>
+    </section>
+
+    <section class="order-summary">
+        <h2>Order Summary</h2>
+
+        <div class="summary-row">
+            <span>Item Price</span>
+            <strong>
+                ${{ "%.2f"|format(listing.price_cents / 100) }}
+            </strong>
+        </div>
+
+        <div class="summary-row total-row">
+            <span>Total</span>
+            <strong>
+                ${{ "%.2f"|format(listing.price_cents / 100) }}
+            </strong>
+        </div>
+    </section>
+
+    {% if is_owner %}
+        <p class="notice">
+            You cannot purchase your own item.
+        </p>
+
+    {% elif listing.status != "available" %}
+        <p class="notice">
+            This item is no longer available.
+        </p>
+
+    {% else %}
+        <p class="notice">
+            Confirming marks this item as sold.
+            No online payment will be processed.
+        </p>
+
+        <form method="POST">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <button type="submit" class="primary-button">
+                Confirm Purchase
+            </button>
+        </form>
+    {% endif %}
+
+    <a href="{{ url_for('search') }}" class="back-link">
+        Back to Browse
+    </a>
+</main>
+
+</body>
+</html>
