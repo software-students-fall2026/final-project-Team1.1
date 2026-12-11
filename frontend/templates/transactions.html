@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Transactions | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/transaction.css') }}">
+</head>
+<body>
+
+<header class="transaction-nav">
+    <a href="/" class="brand">NYU DormMarket</a>
+    <nav>
+        <a href="{{ url_for('search') }}">Browse</a>
+        <a href="{{ url_for('transactions') }}">My Transactions</a>
+    </nav>
+</header>
+
+<main class="transaction-container">
+    <h1>My Transactions</h1>
+    <p class="subtitle">
+        View your completed purchases and sales.
+    </p>
+
+    <div class="history-grid">
+        {% for listing in listings %}
+            <article class="history-card">
+
+                <div class="history-top">
+                    <h2>{{ listing.title }}</h2>
+                    <span class="sold-badge">Completed</span>
+                </div>
+
+                <p class="category">
+                    {{ listing.category.replace('-', ' ').title() }}
+                </p>
+
+                <h3 class="price">
+                    ${{ "%.2f"|format(listing.price_cents / 100) }}
+                </h3>
+
+                {% if listing.seller_id|string == user_id %}
+                    <p><strong>Type:</strong> Sold</p>
+                {% else %}
+                    <p><strong>Type:</strong> Purchased</p>
+                {% endif %}
+
+                <p>
+                    <strong>Date:</strong>
+                    {{ listing.sale.completed_at.strftime('%b %d, %Y') }}
+                </p>
+
+                <a class="details-link"
+                   href="{{ url_for('transaction_detail', listing_id=listing._id) }}">
+                    View Details
+                </a>
+            </article>
+
+        {% else %}
+            <div class="empty-transactions">
+                <h2>No transactions yet</h2>
+                <p>
+                    Your completed purchases and sales
+                    will appear here.
+                </p>
+                <a href="{{ url_for('search') }}">
+                    Browse Items
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+</main>
+
+</body>
+</html>
