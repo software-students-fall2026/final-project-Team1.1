@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Items | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/search.css') }}">
+</head>
+
+<body>
+    <nav class="navbar search-navbar">
+        <a href="/" class="logo">NYU Dorm<span>Market</span></a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search">Browse</a>
+        </div>
+    </nav>
+
+    <main class="browse-container">
+        <h1>Browse Dorm Essentials</h1>
+        <p>Find what you need from fellow NYU students.</p>
+
+        <form action="/search" method="GET" class="browse-form">
+            <input type="text"
+                   name="q"
+                   value="{{ query }}"
+                   placeholder="Search for items...">
+
+            <select name="category">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                    <option value="{{ category }}"
+                        {% if selected_category == category %}
+                            selected
+                        {% endif %}>
+                        {{ category.replace('-', ' ').title() }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Search</button>
+        </form>
+
+        <h2>
+            {% if query %}
+                Results for "{{ query }}"
+            {% elif selected_category %}
+                {{ selected_category.replace('-', ' ').title() }}
+            {% else %}
+                All Available Items
+            {% endif %}
+        </h2>
+
+        <p>{{ listings|length }} item(s) found</p>
+
+        <div class="listing-grid">
+            {% for listing in listings %}
+                <article class="listing-card">
+                    <div class="listing-placeholder">📦</div>
+
+                    <div class="listing-info">
+                        <span class="listing-category">
+                            {{ listing.category.replace('-', ' ').title() }}
+                        </span>
+
+                        <h3>{{ listing.title }}</h3>
+
+                        <p class="listing-description">
+                            {{ listing.description }}
+                        </p>
+
+                        <p class="listing-price">
+                            ${{ "%.2f"|format(listing.price_cents / 100) }}
+                        </p>
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-results">
+                    <h3>No items found</h3>
+                    <p>Try another search or category.</p>
+                    <a href="/search">Browse all items</a>
+                </div>
+            {% endfor %}
+        </div>
+    </main>
+</body>
+</html>
