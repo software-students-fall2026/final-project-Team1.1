@@ -1,0 +1,289 @@
+
+/* General layout */
+
+* {
+    box-sizing: border-box;
+}
+
+.listing-nav {
+    background: #57068c;
+    padding: 20px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.listing-nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.listing-nav nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.listing-wrap {
+    max-width: 1120px;
+    margin: 45px auto;
+    padding: 0 24px;
+}
+
+.listing-wrap h1 {
+    color: #57068c;
+    margin: 0 0 8px;
+}
+
+/* Page heading */
+
+.listing-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.listing-heading p {
+    color: #666;
+}
+
+.primary-link {
+    display: inline-block;
+    background: #57068c;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+}
+
+.primary-link:hover {
+    background: #43056d;
+}
+
+/* Listing cards */
+
+.listing-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(265px, 1fr)
+    );
+    gap: 22px;
+}
+
+.listing-card {
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px #0000000d;
+}
+
+.listing-image {
+    display: block;
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+}
+
+.placeholder {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f1eaf7;
+    font-size: 54px;
+}
+
+.listing-body {
+    padding: 18px;
+}
+
+.listing-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: #666;
+    font-size: 13px;
+    text-transform: capitalize;
+}
+
+.status {
+    border-radius: 15px;
+    padding: 4px 9px;
+    background: #f0f0f0;
+}
+
+.status.available {
+    background: #e4f5eb;
+    color: #176c3e;
+}
+
+.status.sold {
+    background: #f2e7e7;
+    color: #873636;
+}
+
+/* Listing information */
+
+.listing-body h2 {
+    font-size: 19px;
+    margin: 12px 0;
+}
+
+.description {
+    color: #666;
+    min-height: 38px;
+    overflow-wrap: anywhere;
+}
+
+.price {
+    font-size: 22px;
+    font-weight: 700;
+    color: #57068c;
+}
+
+/* Edit and Delete buttons */
+
+.listing-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.edit-link,
+.delete-button {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 7px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.edit-link {
+    background: #57068c;
+    color: white;
+}
+
+.edit-link:hover {
+    background: #43056d;
+}
+
+.delete-button {
+    border: 1px solid #c62b39;
+    background: white;
+    color: #b32632;
+    cursor: pointer;
+}
+
+.delete-button:hover {
+    background: #fff0f0;
+}
+
+.read-only,
+.hint {
+    color: #666;
+    font-size: 14px;
+}
+
+/* Empty listings */
+
+.empty-state {
+    text-align: center;
+    padding: 70px 15px;
+    border: 1px dashed #ccc;
+    border-radius: 12px;
+}
+
+/* Notifications */
+
+.notice {
+    padding: 12px;
+    background: #e8f5ec;
+    border-radius: 8px;
+}
+
+/* Edit listing page */
+
+.edit-wrap {
+    max-width: 700px;
+}
+
+.edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 26px;
+    margin-top: 25px;
+}
+
+.edit-form label {
+    font-weight: 600;
+}
+
+.edit-form input,
+.edit-form textarea,
+.edit-form select {
+    font: inherit;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.edit-form input:focus,
+.edit-form textarea:focus,
+.edit-form select:focus {
+    outline: 2px solid #57068c;
+    outline-offset: 1px;
+}
+
+.error {
+    color: #9b1c1c;
+    background: #fff0f0;
+    padding: 12px;
+    border-radius: 7px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.cancel-link {
+    color: #57068c;
+}
+
+.button {
+    font: inherit;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+    .listing-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .listing-nav {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .listing-wrap {
+        margin: 28px auto;
+    }
+}

@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Edit Listing | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/my_listings.css') }}">
+</head>
+
+<body>
+
+    <header class="listing-nav">
+
+        <a href="{{ url_for('home') }}">
+            NYU DormMarket
+        </a>
+
+        <nav>
+            <a href="{{ url_for('my_listings') }}">
+                My Listings
+            </a>
+        </nav>
+
+    </header>
+
+    <main class="listing-wrap edit-wrap">
+
+        <h1>Edit Listing</h1>
+
+        <p>Update your item details.</p>
+
+        {% if error %}
+            <p class="error" role="alert">
+                {{ error }}
+            </p>
+        {% endif %}
+
+        <form class="edit-form" method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}"
+            >
+
+            <label for="title">Title</label>
+
+            <input
+                id="title"
+                name="title"
+                type="text"
+                maxlength="150"
+                required
+                value="{{ form.get('title', listing.title) if form else listing.title }}"
+            >
+
+            <label for="description">
+                Description
+            </label>
+
+            <textarea
+                id="description"
+                name="description"
+                rows="5"
+                required
+            >{{ form.get('description', listing.description) if form else listing.description }}</textarea>
+
+            <label for="category">
+                Category
+            </label>
+
+            <select
+                id="category"
+                name="category"
+                required
+            >
+
+                {% set chosen = form.get('category', listing.category) if form else listing.category %}
+
+                {% for category in categories %}
+
+                    <option
+                        value="{{ category }}"
+                        {% if chosen == category %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ category | replace('-', ' ') | title }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <label for="price">
+                Price (USD)
+            </label>
+
+            <input
+                id="price"
+                name="price"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value="{{ form.get('price', '%.2f'|format(listing.price_cents / 100)) if form else '%.2f'|format(listing.price_cents / 100) }}"
+            >
+
+            <p class="hint">
+                Existing photo and expiration date
+                will be kept unchanged.
+            </p>
+
+            <div class="form-actions">
+
+                <button
+                    class="primary-link button"
+                    type="submit"
+                >
+                    Save Changes
+                </button>
+
+                <a
+                    class="cancel-link"
+                    href="{{ url_for('my_listings') }}"
+                >
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </main>
+
+</body>
+</html>
