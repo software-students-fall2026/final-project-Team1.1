@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Sell an Item | NYU Dorm Market</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    </head>
+
+    <body class="login-body">
+        <div class="login-shell">
+            <aside class="login-brand">
+                <a href="/" class="logo">NYU Dorm<span>Market</span></a>
+                <div class="brand-copy">
+                    <h2>List it and Sell it</h2>
+                    <p>Post your item and reach students on campus</p>
+                </div>
+                <a href="/" class="back-link">Back to Dorm Market</a>
+            </aside>
+
+            <main class="login-panel">
+                <div class="login-card">
+                    <h1>Sell an Item</h1>
+                    <p class="login-subtitle">Add a photo and details to publish your listing</p>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('sell') }}" class="login-form" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <div class="field">
+                            <label for="image">Photo</label>
+                            <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/gif,image/webp">
+                            <span class="field-hint">PNG, JPG, GIF, or WebP</span>
+                            <img id="image-preview" class="image-preview" alt="Preview" hidden>
+                        </div>
+
+                        <div class="field">
+                            <label for="title">Item name</label>
+                            <input type="text" id="title" name="title" value="{{ form.title or '' }}" placeholder="e.g. desk lamp" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="description">Description</label>
+                            <textarea id="description" name="description"
+                                placeholder="Condition, size, anything the buyer should know"
+                                required>{{ form.description or '' }}</textarea>
+                        </div>
+
+                        <div class="field">
+                            <label for="category">Category</label>
+                            <select id="category" name="category" required>
+                                <option value="">Choose a category</option>
+                                {% for category in categories %}
+                                    <option value="{{ category }}"
+                                        {% if form.category == category %}selected{% endif %}>
+                                        {{ category.replace('-', ' ').title() }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="price">Price (USD)</label>
+                            <input type="number" id="price" name="price"
+                                value="{{ form.price or '' }}"
+                                min="0.01" step="0.01" placeholder="19.99" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="expires_on">Listing expires on</label>
+                            <input type="date" id="expires_on" name="expires_on" value="{{ form.expires_on or '' }}">
+                            <span class="field-hint">
+                                Optional. Remove item from browse. Defualts to never.
+                            </span>
+                        </div>
+
+                        <div class="form-actions">
+                            <a href="/" class="btn-secondary">Cancel</a>
+                            <button type="submit" class="btn-primary">Publish Listing</button>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+
+        <script>
+            //image preview
+            document.getElementById("image").addEventListener("change", (e) =>{
+                const file = e.target.files[0];
+                const preview = document.getElementById("image-preview");
+                if (!file) { preview.hidden = true; return; }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    preview.src = ev.target.result;
+                    preview.hidden = false;
+                };
+                reader.readAsDataURL(file)
+            })
+        </script>
+    </body>
+</html>

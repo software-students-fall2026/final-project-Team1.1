@@ -228,3 +228,81 @@
 
   .login-panel { padding: 2.5rem 1.5rem 3rem; }
 }
+
+/*signup*/
+.field-hint{
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: -0.15rem;
+}
+
+/*Sell form*/
+.field_hint {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 0.15rem;
+}
+
+.field select,
+.field textarea,
+.field input[type="date"],
+.field input[type="file"] {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    font-size: 0.97rem;
+    font-family: inherit;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid rgba(87, 6, 140, 0.18);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.field select:focus,
+.field textarea:focus,
+.field input[type="date"]:focus {
+    border-color: var(--nyu-purple);
+    box-shadow: 0 0 0 3px rgba(87, 6, 140, 0.12);
+}
+.field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+.field input[type="file"] {
+    padding: 0.55rem;
+}
+
+.image-preview{
+    margin-top: 0.6rem;
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 10px;
+    border: 1px solid rgba(87, 6, 140, 0.15);
+    object-fit: cover;
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+.form-actions .btn-primary {flex: 1; margin-top: 0;}
+.btn-secondary {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 1.4rem;
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: var(--nyu-purple);
+    background: var(--white);
+    border: 1px solid rgba(87, 6, 140, 0.25);
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+.btn-secondary:hover {
+    background: #f3edf8;
+    border-color: var(--nyu-purple);
+}

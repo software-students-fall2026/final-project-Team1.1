@@ -1,0 +1,23 @@
+# Python / venv
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets — NEVER bake into images
+.env
+.env.*
+!.env.example
+
+# Local uploads — mounted at runtime, not built in
+static/uploads/
+
+# Dev convenience, not part of the app
+preview.py
+seed.py
+tests/
+
+# Editor / OS junk
+.vscode/
+.idea/
+.DS_Store

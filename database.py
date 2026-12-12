@@ -61,16 +61,21 @@ def authenticate_user(db, email, password):
     return None
 
 
-def listing_fields(title, description, category, price):
+def listing_fields(title, description, category, price, image_url=None, expires_at=None):
     title = title.strip()
     amount = Decimal(str(price))
-    return {"title": title, "description": description.strip(), "category": category,
+    fields = {"title": title, "description": description.strip(), "category": category,
             "price_cents": int(amount * 100)}
+    if image_url:
+        fields["image_url"] = image_url
+    if expires_at:
+        fields["expires_at"] = expires_at
+    return fields
 
 
-def create_listing(db, seller_id, title, description, category, price):
+def create_listing(db, seller_id, title, description, category, price, image_url=None, expires_at=None):
     seller = ObjectId(seller_id)
-    fields = listing_fields(title, description, category, price)
+    fields = listing_fields(title, description, category, price, image_url, expires_at)
     now = datetime.now(timezone.utc)
     fields.update(seller_id=seller, status="available", created_at=now, updated_at=now)
     return db.listings.insert_one(fields).inserted_id
@@ -83,6 +88,12 @@ def browse_listings(db, q="", category=None):
     if q.strip():
         term = {"$regex": re.escape(q.strip()), "$options": "i"}
         query["$or"] = [{"title": term}, {"description": term}]
+    now = datetime.now(timezone.utc)
+    query["$and"] = [{"$or": [
+        {"expires_at": {"$exists": False}},
+        {"expires_at": None},
+        {"expires_at": {"$gt": now}},
+    ]}]
     return list(db.listings.find(query, PUBLIC_LISTING).sort("created_at", -1))
 
 
