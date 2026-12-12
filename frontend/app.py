@@ -6,11 +6,14 @@ from pathlib import Path
 
 from flask import (
     Flask, render_template, request,
-    abort, redirect, url_for, session
+    abort, redirect, url_for, session, flash
 )
 from dotenv import load_dotenv
 from bson import ObjectId
 from bson.errors import InvalidId
+
+from werkzeug.utils import secure_filename
+import uuid
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT_DIR / ".env")
@@ -24,6 +27,10 @@ from database import (
     complete_transaction,
     transaction_history,
     get_transaction,
+    create_listing,
+    seller_listings,
+    create_user,
+    authenticate_user,
 )
 
 app = Flask(__name__)
@@ -235,6 +242,144 @@ def transaction_detail(listing_id):
         user_id=user_id
     )
 
+# --------------------------------
+# Sell an item
+# --------------------------------
+UPLOAD_DIR = Path(app.static_folder) / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_BYTES + (1024 * 1024)
+
+def _save_upload_image(file_storage):
+    if file_storage is None or not file_storage.filename:
+        return None
+    original = secure_filename(file_storage.filename)
+    ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ValueError("Please upload a PNG, JPG, GIF, or WebP image")
+    unique = f"{uuid.uuid4().hex}.{ext}"
+    file_storage.save(UPLOAD_DIR / unique)
+    return f"/static/uploads/{unique}"
+
+@app.route("/sell", methods=["GET", "POST"])
+def sell():
+    user_id = require_login()
+    if request.method == "POST":
+        validate_csrf()
+
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        category = request.form.get("category", "").strip()
+        price = request.form.get("price", "").strip()
+        expires_on = request.form.get("expires_on", "").strip()
+
+        def render_error(message):
+            flash(message, "error")
+            return render_template(
+                "sell.html",
+                categories=CATEGORIES,
+                csrf_token=get_csrf_token(),
+                form=request.form,
+            ), 400
+
+        if not title or not description or not category or not price:
+            return render_error("Fill in all required fields")
+
+        if category not in CATEGORIES:
+            return render_error("Please choose a valid category")
+
+        try:
+            price_value = float(price)
+            if price_value <= 0:
+                raise ValueError
+        except ValueError:
+            return render_error("Please enter a valid price")
+
+        expires_at = None
+        if expires_on:
+            try:
+                from datetime import datetime, timezone
+                expires_at = datetime.strptime(expires_on, "%Y-%m-%d").replace(
+                    tzinfo=timezone.utc, hour=23, minute=59, second=59
+                )
+                if expires_at <= datetime.now(timezone.utc):
+                    return render_error("Expiry date must be a future time")
+            except ValueError:
+                return render_error("Invalid expiry date")
+        try:
+            image_url = _save_upload_image(request.files.get("image"))
+        except ValueError as error:
+            return render_error(str(error))
+
+        db = connect()
+        create_listing(
+            db, user_id, title, description, category, price,
+            image_url=image_url, expires_at=expires_at,
+        )
+        return redirect(url_for("my_listings"))
+
+    return render_template(
+        "sell.html",
+        categories=CATEGORIES,
+        csrf_token=get_csrf_token(),
+        form={},
+    )
+
+# --------------------------------
+# Run application
+# --------------------------------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            flash("Please enter both email and password", "error")
+            return render_template("login.html"), 400
+
+        db = connect()
+        user = authenticate_user(db, email, password)
+
+        if user is None:
+            flash("Invalid email or password", "error")
+            return render_template("login.html"), 401
+
+        session["user_id"] = str(user["_id"])
+        session.pop("csrf_token", None)
+        return redirect(url_for("home"))
+
+    return render_template("login.html")
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm_password", "")
+        terms = request.form.get("terms", "")
+
+        if not name or not email or not password or not confirm:
+            flash("Please fill in all fields", "error")
+            return render_template("signup.html"), 400
+
+        db = connect()
+        try:
+            create_user(db, name, email, password, confirm, terms)
+        except ValueError as error:
+            flash(str(error), "error")
+            return render_template("signup.html"), 400
+
+        flash("Account created. Please log in.", "success")
+        return redirect(url_for("login"))
+    return render_template("signup.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
 
 # --------------------------------
 # Run application
