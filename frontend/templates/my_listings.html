@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Listings | NYU DormMarket</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/my_listings.css') }}">
+</head>
+
+<body>
+
+    <header class="listing-nav">
+        <a href="{{ url_for('home') }}">
+            NYU DormMarket
+        </a>
+
+        <nav>
+            <a href="{{ url_for('search') }}">Browse</a>
+            <a href="{{ url_for('sell') }}">Sell an Item</a>
+            <a href="{{ url_for('logout') }}">Log Out</a>
+        </nav>
+    </header>
+
+    <main class="listing-wrap">
+
+        <div class="listing-heading">
+            <div>
+                <h1>My Listings</h1>
+                <p>Manage the items you've posted.</p>
+            </div>
+
+            <a class="primary-link"
+               href="{{ url_for('sell') }}">
+                + Add Listing
+            </a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="notice" role="status">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        {% endwith %}
+
+        {% if listings %}
+
+            <div class="listing-grid">
+
+                {% for listing in listings %}
+
+                    <article class="listing-card">
+
+                        {% if listing.image_url %}
+
+                            <img
+                                class="listing-image"
+                                src="{{ listing.image_url }}"
+                                alt="Photo of {{ listing.title }}"
+                            >
+
+                        {% else %}
+
+                            <div class="listing-image placeholder"
+                                 aria-hidden="true">
+                                📦
+                            </div>
+
+                        {% endif %}
+
+                        <div class="listing-body">
+
+                            <div class="listing-meta">
+
+                                <span>
+                                    {{ listing.category
+                                       | replace('-', ' ')
+                                       | title }}
+                                </span>
+
+                                <span class="status {{ listing.status }}">
+                                    {{ listing.status | title }}
+                                </span>
+
+                            </div>
+
+                            <h2>{{ listing.title }}</h2>
+
+                            <p class="description">
+                                {{ listing.description }}
+                            </p>
+
+                            <p class="price">
+                                ${{ '%.2f' | format(listing.price_cents / 100) }}
+                            </p>
+
+                            {% if listing.status == 'available' %}
+
+                                <div class="listing-actions">
+
+                                    <a
+                                        class="edit-link"
+                                        href="{{ url_for(
+                                            'edit_listing',
+                                            listing_id=listing._id
+                                        ) }}"
+                                    >
+                                        Edit
+                                    </a>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for(
+                                            'remove_listing',
+                                            listing_id=listing._id
+                                        ) }}"
+                                        onsubmit="return confirm('Permanently delete this listing?');"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token }}"
+                                        >
+
+                                        <button
+                                            class="delete-button"
+                                            type="submit"
+                                        >
+                                            Delete
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            {% else %}
+
+                                <p class="read-only">
+                                    Sold listings cannot be edited or deleted.
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <section class="empty-state">
+
+                <h2>No listings yet</h2>
+
+                <p>
+                    Post your first item to get started.
+                </p>
+
+                <a
+                    class="primary-link"
+                    href="{{ url_for('sell') }}"
+                >
+                    Create a Listing
+                </a>
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

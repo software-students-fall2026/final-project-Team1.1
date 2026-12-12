@@ -2,22 +2,39 @@
 import os
 import sys
 import secrets
+import uuid
+
 from pathlib import Path
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 from flask import (
-    Flask, render_template, request,
-    abort, redirect, url_for, session, flash
+    Flask,
+    render_template,
+    request,
+    abort,
+    redirect,
+    url_for,
+    session,
+    flash,
 )
+
 from dotenv import load_dotenv
 from bson import ObjectId
 from bson.errors import InvalidId
-
 from werkzeug.utils import secure_filename
-import uuid
+
+
+# --------------------------------
+# Project configuration
+# --------------------------------
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+
 load_dotenv(ROOT_DIR / ".env")
+
 sys.path.insert(0, str(ROOT_DIR))
+
 
 from database import (
     connect,
@@ -32,6 +49,7 @@ from database import (
     create_user,
     authenticate_user,
 )
+
 
 app = Flask(__name__)
 
@@ -63,10 +81,17 @@ def require_login():
     user_id = current_user_id()
 
     if not user_id:
-        abort(401, description="Please log in first.")
+        abort(
+            401,
+            description="Please log in first."
+        )
 
     return user_id
 
+
+# --------------------------------
+# CSRF protection
+# --------------------------------
 
 def get_csrf_token():
     if "csrf_token" not in session:
@@ -80,10 +105,18 @@ def validate_csrf():
     expected = session.get("csrf_token", "")
 
     if not expected or not secrets.compare_digest(
-        submitted, expected
+        submitted,
+        expected
     ):
-        abort(403, description="Invalid CSRF token.")
+        abort(
+            403,
+            description="Invalid CSRF token."
+        )
 
+
+# --------------------------------
+# Object ID validation
+# --------------------------------
 
 def valid_object_id(value):
     try:
@@ -114,8 +147,11 @@ def search():
         abort(404)
 
     db = connect()
+
     listings = browse_listings(
-        db, q=query, category=category
+        db,
+        q=query,
+        category=category
     )
 
     return render_template(
@@ -133,7 +169,11 @@ def category_page(category):
         abort(404)
 
     db = connect()
-    listings = browse_listings(db, category=category)
+
+    listings = browse_listings(
+        db,
+        category=category
+    )
 
     return render_template(
         "search.html",
@@ -160,7 +200,10 @@ def transaction_page(listing_id):
     listing = get_listing(db, listing_id)
 
     if listing is None:
-        abort(404, description="Item not found.")
+        abort(
+            404,
+            description="Item not found."
+        )
 
     is_owner = str(listing["seller_id"]) == user_id
 
@@ -168,10 +211,16 @@ def transaction_page(listing_id):
         validate_csrf()
 
         if is_owner:
-            abort(403, description="Cannot buy your own item.")
+            abort(
+                403,
+                description="Cannot buy your own item."
+            )
 
         if listing["status"] != "available":
-            abort(409, description="Item already sold.")
+            abort(
+                409,
+                description="Item already sold."
+            )
 
         result = complete_transaction(
             db,
@@ -229,12 +278,18 @@ def transaction_detail(listing_id):
     listing_id = valid_object_id(listing_id)
 
     db = connect()
+
     listing = get_transaction(
-        db, listing_id, user_id
+        db,
+        listing_id,
+        user_id
     )
 
     if listing is None:
-        abort(404, description="Transaction not found.")
+        abort(
+            404,
+            description="Transaction not found."
+        )
 
     return render_template(
         "transaction_detail.html",
@@ -242,29 +297,57 @@ def transaction_detail(listing_id):
         user_id=user_id
     )
 
+
 # --------------------------------
 # Sell an item
 # --------------------------------
+
 UPLOAD_DIR = Path(app.static_folder) / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+
+ALLOWED_EXTENSIONS = {
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "webp"
+}
+
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
-app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_BYTES + (1024 * 1024)
+
+app.config["MAX_CONTENT_LENGTH"] = (
+    MAX_IMAGE_BYTES + (1024 * 1024)
+)
+
 
 def _save_upload_image(file_storage):
     if file_storage is None or not file_storage.filename:
         return None
+
     original = secure_filename(file_storage.filename)
-    ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
+
+    ext = (
+        original.rsplit(".", 1)[-1].lower()
+        if "." in original
+        else ""
+    )
+
     if ext not in ALLOWED_EXTENSIONS:
-        raise ValueError("Please upload a PNG, JPG, GIF, or WebP image")
+        raise ValueError(
+            "Please upload a PNG, JPG, GIF, or WebP image"
+        )
+
     unique = f"{uuid.uuid4().hex}.{ext}"
+
     file_storage.save(UPLOAD_DIR / unique)
+
     return f"/static/uploads/{unique}"
+
 
 @app.route("/sell", methods=["GET", "POST"])
 def sell():
     user_id = require_login()
+
     if request.method == "POST":
         validate_csrf()
 
@@ -276,6 +359,7 @@ def sell():
 
         def render_error(message):
             flash(message, "error")
+
             return render_template(
                 "sell.html",
                 categories=CATEGORIES,
@@ -284,40 +368,79 @@ def sell():
             ), 400
 
         if not title or not description or not category or not price:
-            return render_error("Fill in all required fields")
+            return render_error(
+                "Fill in all required fields"
+            )
 
         if category not in CATEGORIES:
-            return render_error("Please choose a valid category")
+            return render_error(
+                "Please choose a valid category"
+            )
 
         try:
             price_value = float(price)
+
             if price_value <= 0:
                 raise ValueError
+
         except ValueError:
-            return render_error("Please enter a valid price")
+            return render_error(
+                "Please enter a valid price"
+            )
 
         expires_at = None
+
         if expires_on:
             try:
-                from datetime import datetime, timezone
-                expires_at = datetime.strptime(expires_on, "%Y-%m-%d").replace(
-                    tzinfo=timezone.utc, hour=23, minute=59, second=59
+                expires_at = datetime.strptime(
+                    expires_on,
+                    "%Y-%m-%d"
+                ).replace(
+                    tzinfo=timezone.utc,
+                    hour=23,
+                    minute=59,
+                    second=59
                 )
+
                 if expires_at <= datetime.now(timezone.utc):
-                    return render_error("Expiry date must be a future time")
+                    return render_error(
+                        "Expiry date must be a future time"
+                    )
+
             except ValueError:
-                return render_error("Invalid expiry date")
+                return render_error(
+                    "Invalid expiry date"
+                )
+
         try:
-            image_url = _save_upload_image(request.files.get("image"))
+            image_url = _save_upload_image(
+                request.files.get("image")
+            )
+
         except ValueError as error:
             return render_error(str(error))
 
         db = connect()
+
         create_listing(
-            db, user_id, title, description, category, price,
-            image_url=image_url, expires_at=expires_at,
+            db,
+            user_id,
+            title,
+            description,
+            category,
+            price,
+            image_url=image_url,
+            expires_at=expires_at,
         )
-        return redirect(url_for("my_listings"))
+
+        flash(
+            "Listing created successfully.",
+            "success"
+        )
+
+        return redirect(
+            url_for("my_listings")
+        )
 
     return render_template(
         "sell.html",
@@ -326,9 +449,242 @@ def sell():
         form={},
     )
 
+
+# ============================================
+# MY LISTINGS - NEW FEATURE
+# ============================================
+
+@app.route("/my-listings")
+def my_listings():
+    user_id = require_login()
+
+    db = connect()
+
+    listings = seller_listings(
+        db,
+        user_id
+    )
+
+    return render_template(
+        "my_listings.html",
+        listings=listings,
+        csrf_token=get_csrf_token()
+    )
+
+
 # --------------------------------
-# Run application
+# Listing ownership verification
 # --------------------------------
+
+def owned_listing_or_404(db, listing_id, user_id):
+    listing_id = valid_object_id(listing_id)
+
+    listing = get_listing(
+        db,
+        listing_id
+    )
+
+    if listing is None:
+        abort(
+            404,
+            description="Listing not found."
+        )
+
+    if str(listing.get("seller_id")) != user_id:
+        abort(
+            404,
+            description="Listing not found."
+        )
+
+    return listing
+
+
+# --------------------------------
+# Edit Listing
+# --------------------------------
+
+@app.route(
+    "/my-listings/<listing_id>/edit",
+    methods=["GET", "POST"]
+)
+def edit_listing(listing_id):
+    user_id = require_login()
+    listing_id = valid_object_id(listing_id)
+
+    db = connect()
+
+    listing = owned_listing_or_404(
+        db,
+        listing_id,
+        user_id
+    )
+
+    if listing.get("status") != "available":
+        abort(
+            409,
+            description=(
+                "Only available listings can be edited."
+            )
+        )
+
+    if request.method == "POST":
+        validate_csrf()
+
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        category = request.form.get("category", "").strip()
+        price = request.form.get("price", "").strip()
+
+        error = None
+        price_cents = None
+
+        if (
+            not title
+            or not description
+            or category not in CATEGORIES
+        ):
+            error = (
+                "Please complete all fields "
+                "and select a valid category."
+            )
+
+        elif len(title) > 150:
+            error = (
+                "Title must be 150 characters or fewer."
+            )
+
+        else:
+            try:
+                amount = Decimal(price)
+
+                if (
+                    not amount.is_finite()
+                    or amount <= 0
+                    or amount.as_tuple().exponent < -2
+                ):
+                    error = (
+                        "Enter a positive price with "
+                        "at most two decimal places."
+                    )
+                else:
+                    price_cents = int(amount * 100)
+
+            except (InvalidOperation, ValueError):
+                error = "Enter a valid price."
+
+        if error:
+            return render_template(
+                "edit_listing.html",
+                listing=listing,
+                categories=CATEGORIES,
+                csrf_token=get_csrf_token(),
+                form=request.form,
+                error=error
+            ), 400
+
+        # Update only editable fields.
+        # Existing image and expiration date
+        # are preserved automatically.
+
+        result = db.listings.update_one(
+            {
+                "_id": ObjectId(listing_id),
+                "seller_id": ObjectId(user_id),
+                "status": "available"
+            },
+            {
+                "$set": {
+                    "title": title,
+                    "description": description,
+                    "category": category,
+                    "price_cents": price_cents,
+                    "updated_at": datetime.now(timezone.utc)
+                }
+            }
+        )
+
+        if result.matched_count == 0:
+            abort(
+                409,
+                description=(
+                    "This listing can no longer be edited."
+                )
+            )
+
+        flash(
+            "Listing updated successfully.",
+            "success"
+        )
+
+        return redirect(
+            url_for("my_listings")
+        )
+
+    return render_template(
+        "edit_listing.html",
+        listing=listing,
+        categories=CATEGORIES,
+        csrf_token=get_csrf_token(),
+        form=None,
+        error=None
+    )
+
+
+# --------------------------------
+# Delete Listing
+# --------------------------------
+
+@app.route(
+    "/my-listings/<listing_id>/delete",
+    methods=["POST"]
+)
+def remove_listing(listing_id):
+    user_id = require_login()
+    listing_id = valid_object_id(listing_id)
+
+    validate_csrf()
+
+    db = connect()
+
+    owned_listing_or_404(
+        db,
+        listing_id,
+        user_id
+    )
+
+    # Delete only if the user owns the item
+    # and the item is still available.
+
+    result = db.listings.delete_one(
+        {
+            "_id": ObjectId(listing_id),
+            "seller_id": ObjectId(user_id),
+            "status": "available"
+        }
+    )
+
+    if result.deleted_count == 0:
+        abort(
+            409,
+            description=(
+                "Only available listings can be deleted."
+            )
+        )
+
+    flash(
+        "Listing deleted successfully.",
+        "success"
+    )
+
+    return redirect(
+        url_for("my_listings")
+    )
+
+
+# --------------------------------
+# Login
+# --------------------------------
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -336,21 +692,42 @@ def login():
         password = request.form.get("password", "")
 
         if not email or not password:
-            flash("Please enter both email and password", "error")
+            flash(
+                "Please enter both email and password",
+                "error"
+            )
+
             return render_template("login.html"), 400
 
         db = connect()
-        user = authenticate_user(db, email, password)
+
+        user = authenticate_user(
+            db,
+            email,
+            password
+        )
 
         if user is None:
-            flash("Invalid email or password", "error")
+            flash(
+                "Invalid email or password",
+                "error"
+            )
+
             return render_template("login.html"), 401
 
+        session.clear()
         session["user_id"] = str(user["_id"])
-        session.pop("csrf_token", None)
-        return redirect(url_for("home"))
+
+        return redirect(
+            url_for("home")
+        )
 
     return render_template("login.html")
+
+
+# --------------------------------
+# Signup
+# --------------------------------
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
@@ -361,32 +738,73 @@ def signup():
         confirm = request.form.get("confirm_password", "")
         terms = request.form.get("terms", "")
 
-        if not name or not email or not password or not confirm:
-            flash("Please fill in all fields", "error")
+        if (
+            not name
+            or not email
+            or not password
+            or not confirm
+        ):
+            flash(
+                "Please fill in all fields",
+                "error"
+            )
+
             return render_template("signup.html"), 400
 
         db = connect()
+
         try:
-            create_user(db, name, email, password, confirm, terms)
+            create_user(
+                db,
+                name,
+                email,
+                password,
+                confirm,
+                terms
+            )
+
         except ValueError as error:
-            flash(str(error), "error")
+            flash(
+                str(error),
+                "error"
+            )
+
             return render_template("signup.html"), 400
 
-        flash("Account created. Please log in.", "success")
-        return redirect(url_for("login"))
+        flash(
+            "Account created. Please log in.",
+            "success"
+        )
+
+        return redirect(
+            url_for("login")
+        )
+
     return render_template("signup.html")
+
+
+# --------------------------------
+# Logout
+# --------------------------------
 
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("home"))
+
+    return redirect(
+        url_for("home")
+    )
+
 
 # --------------------------------
 # Run application
 # --------------------------------
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5001))
+    port = int(
+        os.environ.get("PORT", 5001)
+    )
+
     app.run(
         host="127.0.0.1",
         port=port,
