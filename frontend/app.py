@@ -1,12 +1,15 @@
 
+import json
 import os
-import sys
 import secrets
+import sys
 import uuid
-
-from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 from flask import (
     Flask,
@@ -38,7 +41,6 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from database import (
     connect,
-    browse_listings,
     CATEGORIES,
     get_listing,
     complete_transaction,
@@ -56,6 +58,23 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+BACKEND_URL = os.environ.get(
+    "BACKEND_URL", "http://127.0.0.1:8000"
+).rstrip("/")
+
+
+def browse_via_backend(query="", category=None):
+    params = {"q": query}
+    if category:
+        params["category"] = category
+    url = f"{BACKEND_URL}/api/listings?{urlencode(params)}"
+    try:
+        with urlopen(url, timeout=5) as response:
+            return json.load(response)["listings"]
+    except (URLError, TimeoutError, json.JSONDecodeError) as error:
+        app.logger.error("Backend listing request failed: %s", error)
+        abort(502, description="Listing service is unavailable.")
 
 
 # --------------------------------
@@ -146,13 +165,7 @@ def search():
     if category is not None and category not in CATEGORIES:
         abort(404)
 
-    db = connect()
-
-    listings = browse_listings(
-        db,
-        q=query,
-        category=category
-    )
+    listings = browse_via_backend(query, category)
 
     return render_template(
         "search.html",
@@ -168,12 +181,7 @@ def category_page(category):
     if category not in CATEGORIES:
         abort(404)
 
-    db = connect()
-
-    listings = browse_listings(
-        db,
-        category=category
-    )
+    listings = browse_via_backend(category=category)
 
     return render_template(
         "search.html",
@@ -806,7 +814,7 @@ if __name__ == "__main__":
     )
 
     app.run(
-        host="127.0.0.1",
+        host=os.environ.get("HOST", "127.0.0.1"),
         port=port,
-        debug=True
+        debug=os.environ.get("FLASK_DEBUG", "1") == "1"
     )
