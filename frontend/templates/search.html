@@ -61,7 +61,11 @@
         <div class="listing-grid">
             {% for listing in listings %}
                 <article class="listing-card">
-                    <div class="listing-placeholder">📦</div>
+                    {% if listing.image_url %}
+                        <img src="{{ listing.image_url }}" alt="{{ listing.title }}" class="listing-image">
+                    {% else %}
+                        <div class="listing-placeholder">📦</div>
+                    {% endif %}
 
                     <div class="listing-info">
                         <span class="listing-category">
