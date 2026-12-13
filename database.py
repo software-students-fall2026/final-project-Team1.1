@@ -21,6 +21,7 @@ CATEGORIES = (
     "cleaning",
 )
 PUBLIC_LISTING = {"sale": 0}
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$")
 
 
 def connect():
@@ -38,13 +39,25 @@ def initialize(db):
     db.listings.create_index([("sale.buyer_id", 1), ("sale.completed_at", -1)])
 
 
-def create_user(db, name, email, password, confirm_password, terms):
-    name = name.strip()
-    email = email.strip().lower()
+def validate_signup(name, email, password, confirm_password, terms):
+    if not 2 <= len(name) <= 40:
+        raise ValueError("Name must be between 2 and 40 characters.")
+    if not EMAIL_PATTERN.match(email):
+        raise ValueError("Enter a valid email address.")
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise ValueError("Password must include a letter and a number.")
     if password != confirm_password:
         raise ValueError("Passwords must match.")
     if terms != "1":
         raise ValueError("Accept the terms to create an account.")
+
+
+def create_user(db, name, email, password, confirm_password, terms):
+    name = name.strip()
+    email = email.strip().lower()
+    validate_signup(name, email, password, confirm_password, terms)
     user = {"name": name, "email": email,
             "password_hash": generate_password_hash(password),
             "created_at": datetime.now(timezone.utc)}

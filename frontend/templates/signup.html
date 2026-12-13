@@ -6,13 +6,14 @@
         <title>Sign up | NYU Dorm Market</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css')}}"/>
         <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css')}}"/>
+    </head>
         <body class="login-body">
             <div class="login-shell">
                 <aside class="login-brand">
                     <a href="/" class="logo">NYU Dorm<span>Market</span></a>
                     <div class="brand-copy">
                         <h2>Join the market</h2>
-                        <p>Create an account to buy and sell dorm essentails on campus</p>
+                        <p>Create an account to buy and sell dorm essentials on campus</p>
                     </div>
                     <a href="/" class="back-link">Back to Dorm Market</a>
                 </aside>
@@ -29,12 +30,14 @@
                         {% endwith %}
 
                         <form method="POST" action="{{ url_for('signup') }}" class="login-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <div class="field">
                                 <label for="name">Username</label>
                                 <input
                                     type="text"
                                     id="name"
                                     name="name"
+                                    value="{{ form.name or '' }}"
                                     placeholder="username"
                                     autocomplete="name"
                                     required
@@ -47,6 +50,7 @@
                                     type="email"
                                     id="email"
                                     name="email"
+                                    value="{{ form.email or '' }}"
                                     placeholder="netid@nyu.edu"
                                     autocomplete="email"
                                     required
@@ -64,7 +68,7 @@
                                     minlength="8"
                                     required
                                 />
-                                <span class="field-hint">At least 8 characters</span>
+                                <span class="field-hint">At least 8 characters, with a letter and a number</span>
                             </div>
 
                             <div class="field">
@@ -97,5 +101,4 @@
                 </main>
             </div>
         </body>
-    </head>
 </html>

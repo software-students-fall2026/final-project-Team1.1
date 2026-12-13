@@ -693,9 +693,19 @@ def remove_listing(listing_id):
 # Login
 # --------------------------------
 
+def render_auth_page(template, status=200):
+    return render_template(
+        template,
+        form=request.form,
+        csrf_token=get_csrf_token()
+    ), status
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        validate_csrf()
+
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
 
@@ -705,7 +715,7 @@ def login():
                 "error"
             )
 
-            return render_template("login.html"), 400
+            return render_auth_page("login.html", 400)
 
         db = connect()
 
@@ -721,7 +731,7 @@ def login():
                 "error"
             )
 
-            return render_template("login.html"), 401
+            return render_auth_page("login.html", 401)
 
         session.clear()
         session["user_id"] = str(user["_id"])
@@ -730,7 +740,7 @@ def login():
             url_for("home")
         )
 
-    return render_template("login.html")
+    return render_auth_page("login.html")
 
 
 # --------------------------------
@@ -740,6 +750,8 @@ def login():
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
+        validate_csrf()
+
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
@@ -757,7 +769,7 @@ def signup():
                 "error"
             )
 
-            return render_template("signup.html"), 400
+            return render_auth_page("signup.html", 400)
 
         db = connect()
 
@@ -777,7 +789,7 @@ def signup():
                 "error"
             )
 
-            return render_template("signup.html"), 400
+            return render_auth_page("signup.html", 400)
 
         flash(
             "Account created. Please log in.",
@@ -788,7 +800,7 @@ def signup():
             url_for("login")
         )
 
-    return render_template("signup.html")
+    return render_auth_page("signup.html")
 
 
 # --------------------------------
