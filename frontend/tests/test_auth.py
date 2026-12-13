@@ -48,12 +48,12 @@ def test_create_user_rejects_bad_input(db, field, value, message):
 def test_signup_creates_account(client, db):
     response = post_form(client, "/signup", **USER)
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/login")
+    assert response.headers["Location"] == "/"
     assert db.users.count_documents({"email": "ben@nyu.edu"}) == 1
 
 
-def test_signup_rejects_duplicate_email(client):
-    post_form(client, "/signup", **USER)
+def test_signup_rejects_duplicate_email(client, db):
+    create_user(db, **USER)
     response = post_form(client, "/signup", **USER)
     assert response.status_code == 400
     assert "already uses that email" in response.get_data(as_text=True)

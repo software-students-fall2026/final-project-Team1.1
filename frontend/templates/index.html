@@ -13,8 +13,21 @@
                 <a href="/" class="logo">NYU Dorm<span>Market</span></a>
                 <div class="nav-links">
                     <a href="#categories">Shop</a>
-                    <a href="/sell" class="btn-sell">Sell a Item</a>
-                    <a href="/login">Log In</a>
+                    <a href="/sell" class="btn-sell">Sell an Item</a>
+                    {% if logged_in %}
+                        {% if current_user_name %}
+                            <span class="nav-greeting">Hi, {{ current_user_name }}</span>
+                        {% endif %}
+                        <a href="{{ url_for('my_listings') }}">My Listings</a>
+                        <a href="{{ url_for('transactions') }}">Transactions</a>
+                        <form method="POST" action="{{ url_for('logout') }}" class="nav-logout">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit">Log Out</button>
+                        </form>
+                    {% else %}
+                        <a href="/login">Log In</a>
+                        <a href="/signup">Sign Up</a>
+                    {% endif %}
                 </div>
             </nav>
 

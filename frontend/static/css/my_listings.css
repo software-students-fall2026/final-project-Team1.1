@@ -26,6 +26,12 @@
     flex-wrap: wrap;
 }
 
+.listing-nav .nav-logout button {
+    color: white;
+    font-weight: 600;
+    opacity: 1;
+}
+
 .listing-wrap {
     max-width: 1120px;
     margin: 45px auto;

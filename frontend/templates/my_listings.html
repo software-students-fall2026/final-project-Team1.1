@@ -26,7 +26,10 @@
         <nav>
             <a href="{{ url_for('search') }}">Browse</a>
             <a href="{{ url_for('sell') }}">Sell an Item</a>
-            <a href="{{ url_for('logout') }}">Log Out</a>
+            <form method="POST" action="{{ url_for('logout') }}" class="nav-logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Log Out</button>
+            </form>
         </nav>
     </header>
 
