@@ -2,10 +2,12 @@
 import json
 import os
 import secrets
+import smtplib
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from email.message import EmailMessage
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -50,6 +52,9 @@ from database import (
     seller_listings,
     create_user,
     authenticate_user,
+    create_password_reset,
+    find_password_reset,
+    use_password_reset,
 )
 
 
@@ -830,6 +835,82 @@ def signup():
         )
 
     return render_auth_page("signup.html")
+
+
+def send_reset_email(to_address, reset_url):
+    host = os.environ.get("SMTP_HOST")
+
+    if not host:
+        app.logger.warning("Password reset link for %s: %s", to_address, reset_url)
+        return
+
+    message = EmailMessage()
+    message["Subject"] = "Reset your Dorm Market password"
+    message["From"] = os.environ.get("SMTP_USERNAME", "")
+    message["To"] = to_address
+    message.set_content(f"Reset your Dorm Market password here (the link expires in 30 minutes):\n\n{reset_url}")
+
+    with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", 587)), timeout=10) as smtp:
+        smtp.starttls()
+
+        if os.environ.get("SMTP_USERNAME"):
+            smtp.login(os.environ["SMTP_USERNAME"], os.environ.get("SMTP_PASSWORD", ""))
+
+        smtp.send_message(message)
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        validate_csrf()
+
+        email = request.form.get("email", "").strip().lower()
+
+        if not email:
+            flash("Please enter your email", "error")
+            return render_auth_page("forgot_password.html", 400)
+
+        token = create_password_reset(connect(), email)
+
+        if token:
+            try:
+                send_reset_email(email, url_for("reset_password", token=token, _external=True))
+            except (smtplib.SMTPException, OSError) as error:
+                app.logger.error("Reset email failed: %s", error)
+                flash("We couldn't send the email right now. Try again later.", "error")
+                return render_auth_page("forgot_password.html", 503)
+
+        flash("If that email has an account, a reset link is on its way.", "success")
+        return redirect(url_for("login"))
+
+    return render_auth_page("forgot_password.html")
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    db = connect()
+
+    if find_password_reset(db, token) is None:
+        flash("This reset link is invalid or has expired.", "error")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+        validate_csrf()
+
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm_password", "")
+
+        try:
+            use_password_reset(db, token, password, confirm)
+        except ValueError as error:
+            flash(str(error), "error")
+            return render_auth_page("reset_password.html", 400)
+
+        session.clear()
+        flash("Password updated. Please log in.", "success")
+        return redirect(url_for("login"))
+
+    return render_auth_page("reset_password.html")
 
 
 # --------------------------------

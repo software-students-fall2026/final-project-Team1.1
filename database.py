@@ -1,6 +1,8 @@
+import hashlib
 import os
 import re
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from dotenv import load_dotenv
@@ -22,6 +24,7 @@ CATEGORIES = (
 )
 PUBLIC_LISTING = {"sale": 0}
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$")
+RESET_LINK_LIFETIME = timedelta(minutes=30)
 
 
 def connect():
@@ -37,6 +40,17 @@ def initialize(db):
     db.listings.create_index([("status", 1), ("created_at", -1)])
     db.listings.create_index([("seller_id", 1), ("created_at", -1)])
     db.listings.create_index([("sale.buyer_id", 1), ("sale.completed_at", -1)])
+    db.password_resets.create_index("token_hash", unique=True)
+    db.password_resets.create_index("expires_at", expireAfterSeconds=0)
+
+
+def validate_password(password, confirm_password):
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise ValueError("Password must include a letter and a number.")
+    if password != confirm_password:
+        raise ValueError("Passwords must match.")
 
 
 def validate_signup(name, email, password, confirm_password, terms):
@@ -44,12 +58,7 @@ def validate_signup(name, email, password, confirm_password, terms):
         raise ValueError("Name must be between 2 and 40 characters.")
     if not EMAIL_PATTERN.match(email):
         raise ValueError("Enter a valid email address.")
-    if len(password) < 8:
-        raise ValueError("Password must be at least 8 characters.")
-    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
-        raise ValueError("Password must include a letter and a number.")
-    if password != confirm_password:
-        raise ValueError("Passwords must match.")
+    validate_password(password, confirm_password)
     if terms != "1":
         raise ValueError("Accept the terms to create an account.")
 
@@ -72,6 +81,37 @@ def authenticate_user(db, email, password):
     if user and check_password_hash(user["password_hash"], password):
         return {"_id": user["_id"], "name": user["name"], "email": user["email"]}
     return None
+
+
+def hash_token(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_password_reset(db, email):
+    user = db.users.find_one({"email": email.strip().lower()})
+    if user is None:
+        return None
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+    db.password_resets.delete_many({"user_id": user["_id"]})
+    db.password_resets.insert_one({"user_id": user["_id"], "token_hash": hash_token(token),
+                                   "created_at": now, "expires_at": now + RESET_LINK_LIFETIME})
+    return token
+
+
+def find_password_reset(db, token):
+    return db.password_resets.find_one({"token_hash": hash_token(token),
+                                        "expires_at": {"$gt": datetime.now(timezone.utc)}})
+
+
+def use_password_reset(db, token, password, confirm_password):
+    reset = find_password_reset(db, token)
+    if reset is None:
+        raise ValueError("This reset link is invalid or has expired.")
+    validate_password(password, confirm_password)
+    db.users.update_one({"_id": reset["user_id"]},
+                        {"$set": {"password_hash": generate_password_hash(password)}})
+    db.password_resets.delete_many({"user_id": reset["user_id"]})
 
 
 def listing_fields(title, description, category, price, image_url=None, expires_at=None):
