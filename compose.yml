@@ -44,6 +44,10 @@ services:
       MONGO_URI: mongodb://mongodb:27017/
       MONGO_DB: ${MONGO_DB:-dorm_market}
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       HOST: 0.0.0.0
       PORT: 8080
       FLASK_DEBUG: "0"
