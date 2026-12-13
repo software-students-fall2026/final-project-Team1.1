@@ -33,6 +33,7 @@
                     {% endwith %}
                     <form method="POST" action="{{ url_for('login')}}" class="login-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="next" value="{{ next_url }}">
                         <div class="field">
                             <label for="email">Email</label>
                             <input

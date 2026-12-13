@@ -4,7 +4,7 @@ import os
 import secrets
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.error import URLError
@@ -58,6 +58,7 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 
 BACKEND_URL = os.environ.get(
     "BACKEND_URL", "http://127.0.0.1:8000"
@@ -100,12 +101,18 @@ def require_login():
     user_id = current_user_id()
 
     if not user_id:
-        abort(
-            401,
-            description="Please log in first."
-        )
+        flash("Please log in first.", "error")
+        next_url = request.full_path.rstrip("?") if request.method == "GET" else None
+        abort(redirect(url_for("login", next=next_url)))
 
     return user_id
+
+
+def safe_next_url(target):
+    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return url_for("home")
+
+    return target
 
 
 # --------------------------------
@@ -697,12 +704,16 @@ def render_auth_page(template, status=200):
     return render_template(
         template,
         form=request.form,
+        next_url=request.values.get("next", ""),
         csrf_token=get_csrf_token()
     ), status
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if current_user_id():
+        return redirect(url_for("home"))
+
     if request.method == "POST":
         validate_csrf()
 
@@ -735,9 +746,10 @@ def login():
 
         session.clear()
         session["user_id"] = str(user["_id"])
+        session.permanent = request.form.get("remember") == "1"
 
         return redirect(
-            url_for("home")
+            safe_next_url(request.form.get("next"))
         )
 
     return render_auth_page("login.html")
@@ -749,6 +761,9 @@ def login():
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
+    if current_user_id():
+        return redirect(url_for("home"))
+
     if request.method == "POST":
         validate_csrf()
 
