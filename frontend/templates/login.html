@@ -13,7 +13,7 @@
             <aside class="login-brand">
                 <a href="/" class="logo">NYU Dorm<span>Market</span></a>
                 <div class="brand-copy">
-                    <h2>But smart.<br />Sell easy.</h2>
+                    <h2>Buy smart.<br />Sell easy.</h2>
                     <p>Everything for dorm life from students on campus</p>
                 </div>
                 <a href="/" class="back-link">Back to Dorm Market</a>
@@ -22,7 +22,7 @@
             <main class="login-panel">
                 <div class="login-card">
                     <h1>Welcome back</h1>
-                    <p class="login-subtitle">Log into keep browsing and listing item</p>
+                    <p class="login-subtitle">Log in to keep browsing and listing items</p>
 
                     {% with messages = get_flashed_messages(with_categories=true) %}
                         {% if messages %}
@@ -32,12 +32,14 @@
                         {% endif %}
                     {% endwith %}
                     <form method="POST" action="{{ url_for('login')}}" class="login-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <div class="field">
                             <label for="email">Email</label>
-                            <input 
+                            <input
                                 type="email"
                                 id="email"
                                 name="email"
+                                value="{{ form.email or '' }}"
                                 placeholder="netid@nyu.edu"
                                 autocomplete="email"
                                 required

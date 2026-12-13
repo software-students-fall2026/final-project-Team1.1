@@ -8,4 +8,5 @@ pythonpath = [
 ]
 testpaths = [
     "tests",
+    "frontend/tests",
 ]
