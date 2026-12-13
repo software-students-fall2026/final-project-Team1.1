@@ -115,6 +115,25 @@ def safe_next_url(target):
     return target
 
 
+def log_in_user(user_id, name, remember=False):
+    session.clear()
+    session["user_id"] = str(user_id)
+    session["user_name"] = name
+    session.permanent = remember
+
+
+@app.context_processor
+def inject_current_user():
+    if not current_user_id():
+        return {"logged_in": False}
+
+    return {
+        "logged_in": True,
+        "current_user_name": session.get("user_name", ""),
+        "csrf_token": get_csrf_token()
+    }
+
+
 # --------------------------------
 # CSRF protection
 # --------------------------------
@@ -744,9 +763,7 @@ def login():
 
             return render_auth_page("login.html", 401)
 
-        session.clear()
-        session["user_id"] = str(user["_id"])
-        session.permanent = request.form.get("remember") == "1"
+        log_in_user(user["_id"], user["name"], request.form.get("remember") == "1")
 
         return redirect(
             safe_next_url(request.form.get("next"))
@@ -789,7 +806,7 @@ def signup():
         db = connect()
 
         try:
-            create_user(
+            user_id = create_user(
                 db,
                 name,
                 email,
@@ -806,13 +823,10 @@ def signup():
 
             return render_auth_page("signup.html", 400)
 
-        flash(
-            "Account created. Please log in.",
-            "success"
-        )
+        log_in_user(user_id, name)
 
         return redirect(
-            url_for("login")
+            url_for("home")
         )
 
     return render_auth_page("signup.html")
@@ -822,8 +836,9 @@ def signup():
 # Logout
 # --------------------------------
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
+    validate_csrf()
     session.clear()
 
     return redirect(

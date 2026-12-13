@@ -77,6 +77,20 @@ img{max-width: 100%; display: block;}
 .nav-links a { opacity: 0.9; transition: opacity 0.2s ease; }
 .nav-links a:hover { opacity: 1; }
 
+.nav-greeting { opacity: 0.75; }
+.nav-logout { margin: 0; }
+.nav-logout button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    opacity: 0.9;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+.nav-logout button:hover { opacity: 1; }
+
 .btn-sell{
     background: var(--accent);
     color: var(--nyu-purple-dark)  !important;
@@ -254,6 +268,7 @@ img{max-width: 100%; display: block;}
   .navbar { padding: 1.1rem 1.25rem; }
   .nav-links { gap: 1rem; font-size: 0.85rem; }
   .nav-links a:not(.btn-sell) { display: none; }
+  .nav-greeting { display: none; }
 
   .search-form { padding-left: 1rem; }
   .search-form button { padding: 0.75rem 1.2rem; }
