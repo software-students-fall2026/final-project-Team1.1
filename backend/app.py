@@ -1,8 +1,13 @@
 import os
+import sys
 from datetime import datetime
+from pathlib import Path
 
 from bson import ObjectId
 from flask import Flask, jsonify, request
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
 
 from database import CATEGORIES, browse_listings, connect
 
