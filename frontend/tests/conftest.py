@@ -17,3 +17,10 @@ def db(monkeypatch):
 def client(db):
     frontend_app.app.config.update(TESTING=True, SECRET_KEY="test-secret")
     return frontend_app.app.test_client()
+
+@pytest.fixture
+def upload_files(tmp_path, monkeypatch):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir(exist_ok=True)
+    monkeypatch.setattr(frontend_app, "UPLOAD_DIR", uploads)
+    return uploads

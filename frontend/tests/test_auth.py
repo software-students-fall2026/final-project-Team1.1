@@ -15,7 +15,11 @@ USER = {
 
 def csrf_token(client, path):
     page = client.get(path).get_data(as_text=True)
-    return re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    match = re.search(r'name="csrf_token"\s+value="([^"]+)"', page)
+    if match:
+        return match.group(1)
+    page = client.get("/").get_data(as_text=True)
+    return re.search(r'name="csrf_token"\s+value="([^"]+)"', page).group(1)
 
 
 def post_form(client, path, **fields):
