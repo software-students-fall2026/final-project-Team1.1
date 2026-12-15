@@ -1,0 +1,50 @@
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t dorm-market-backend:ci .
+
+      - name: Test backend and check coverage
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src dorm-market-backend:ci sh -ec '
+            python -m pip install -r backend/requirements-dev.txt
+            python -m pytest backend/tests --cov=backend.app --cov-fail-under=80
+          '
+
+      - name: Publish to Docker Hub
+        if: github.event_name == 'push'
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
+          image="$USERNAME/dorm-market-backend:$GITHUB_SHA"
+          docker tag dorm-market-backend:ci "$image"
+          docker push "$image"
+
+      - name: Deploy to DigitalOcean
+        if: github.event_name == 'push'
+        uses: appleboy/ssh-action@v1
+        env:
+          BACKEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/dorm-market-backend:${{ github.sha }}
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          envs: BACKEND_IMAGE
+          script: |
+            cd ~/dorm-market && docker compose -f compose.yml -f compose.deploy.yml up -d --pull always --no-build --no-deps --wait backend
