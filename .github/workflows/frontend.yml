@@ -1,0 +1,50 @@
+name: Frontend CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t dorm-market-frontend:ci .
+
+      - name: Test frontend and check coverage
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src dorm-market-frontend:ci sh -ec '
+            python -m pip install -r frontend/requirements-dev.txt
+            python -m pytest frontend/tests --cov=frontend.app --cov-fail-under=80
+          '
+
+      - name: Publish to Docker Hub
+        if: github.event_name == 'push'
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
+          image="$USERNAME/dorm-market-frontend:$GITHUB_SHA"
+          docker tag dorm-market-frontend:ci "$image"
+          docker push "$image"
+
+      - name: Deploy to DigitalOcean
+        if: github.event_name == 'push'
+        uses: appleboy/ssh-action@v1
+        env:
+          FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/dorm-market-frontend:${{ github.sha }}
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          envs: FRONTEND_IMAGE
+          script: |
+            cd ~/dorm-market && docker compose -f compose.yml -f compose.deploy.yml up -d --pull always --no-build --no-deps --wait frontend
