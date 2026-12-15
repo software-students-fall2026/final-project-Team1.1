@@ -81,6 +81,10 @@
                         <p class="listing-price">
                             ${{ "%.2f"|format(listing.price_cents / 100) }}
                         </p>
+
+                        <a class="listing-link" href="{{ url_for('transaction_page', listing_id=listing._id) }}">
+                            Buy Now
+                        </a>
                     </div>
                 </article>
             {% else %}
