@@ -8,8 +8,9 @@ A campus marketplace for students to browse, buy, and sell dorm essentials. It i
 
 - [Ben](https://github.com/benzaslavsky)
 - [Scott](https://github.com/jk8308-jpg)
-- [Cathy](https://github.com/lkykathy)
+- [Kathy](https://github.com/lkykathy)
 - [Tyler](https://github.com/uwtz)
+- [Andy Chi](https://github.com/ac11238)
 
 
 ## Container images
