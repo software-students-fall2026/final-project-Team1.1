@@ -1,5 +1,5 @@
-[![Backend CI](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/backend.yml)
-[![Frontend CI](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/frontend.yml)
+[![Backend CI/CD](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/backend.yml)
+[![Frontend CI/CD](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/final-project-Team1.1/actions/workflows/frontend.yml)
 
 # NYU DormMarket
 A campus marketplace for students to browse, buy, and sell dorm essentials. It includes a Flask frontend, a Flask API backend, and MongoDB.
