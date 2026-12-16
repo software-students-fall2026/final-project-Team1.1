@@ -52,7 +52,7 @@ services:
       PORT: 8080
       FLASK_DEBUG: "0"
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-5001}:8080"
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-5001}:8080"
     volumes:
       - frontend_uploads:/app/frontend/static/uploads
     depends_on:

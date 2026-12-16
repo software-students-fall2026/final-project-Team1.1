@@ -1,0 +1,8 @@
+services:
+  backend:
+    build: !reset null
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE}
+
+  frontend:
+    build: !reset null
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE}

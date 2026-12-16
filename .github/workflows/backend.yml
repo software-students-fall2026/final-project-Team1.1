@@ -35,16 +35,46 @@ jobs:
           image="$USERNAME/dorm-market-backend:$GITHUB_SHA"
           docker tag dorm-market-backend:ci "$image"
           docker push "$image"
+          docker tag dorm-market-backend:ci "$USERNAME/dorm-market-backend:latest"
+          docker push "$USERNAME/dorm-market-backend:latest"
+
+      - name: Prepare deployment directory
+        if: github.event_name == 'push'
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: mkdir -p ~/dorm-market
+
+      - name: Copy deployment configuration
+        if: github.event_name == 'push'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          source: compose.yml,compose.deploy.yml
+          target: ~/dorm-market
 
       - name: Deploy to DigitalOcean
         if: github.event_name == 'push'
         uses: appleboy/ssh-action@v1
         env:
           BACKEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/dorm-market-backend:${{ github.sha }}
+          FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/dorm-market-frontend:latest
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          FRONTEND_BIND_ADDRESS: 0.0.0.0
         with:
           host: ${{ secrets.DROPLET_HOST }}
           username: ${{ secrets.DROPLET_USER }}
           key: ${{ secrets.DROPLET_SSH_KEY }}
-          envs: BACKEND_IMAGE
+          envs: BACKEND_IMAGE,FRONTEND_IMAGE,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,SECRET_KEY,FRONTEND_BIND_ADDRESS
           script: |
-            cd ~/dorm-market && docker compose -f compose.yml -f compose.deploy.yml up -d --pull always --no-build --no-deps --wait backend
+            cd ~/dorm-market
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+            docker compose -f compose.yml -f compose.deploy.yml up -d --pull always --no-build --wait mongodb
+            docker compose -f compose.yml -f compose.deploy.yml up -d --pull always --no-build --no-deps --wait backend
+            docker logout
